@@ -128,14 +128,32 @@ function ResourceDownload({ r }) {
     setBusy(false);
   }
 
+  // Interactive pages (like Sponsorship 101) are opened in the browser, not saved as files.
+  if (ext.toLowerCase() === 'html') {
+    return <GoldButton href={url}><ExternalLink size={14} /> Open</GoldButton>;
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <GoldButton onClick={get} disabled={busy}>{busy ? <Loader2 className="animate-spin" size={14} /> : <Download size={14} />} Download</GoldButton>
-      {ext.toLowerCase() !== 'html' && <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-mint hover:underline min-h-[44px] inline-flex items-center">Open instead</a>}
+      <GoldButton href={url}><ExternalLink size={14} /> Open</GoldButton>
+      <button type="button" onClick={get} disabled={busy} className="text-sm text-mint hover:underline min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50">
+        {busy ? <Loader2 className="animate-spin" size={14} /> : <Download size={14} />} Save to phone
+      </button>
       {err && <span className="text-xs text-[#F2B8C2]">{err}</span>}
     </div>
   );
 }
+
+const TILE_COLOURS = [
+  { bg: 'bg-mint/20', text: 'text-mint', border: 'border-mint/40' },
+  { bg: 'bg-rose/20', text: 'text-rose', border: 'border-rose/40' },
+  { bg: 'bg-gold/20', text: 'text-gold', border: 'border-gold/40' },
+  { bg: 'bg-sky-400/20', text: 'text-sky-300', border: 'border-sky-400/40' },
+  { bg: 'bg-violet-400/20', text: 'text-violet-300', border: 'border-violet-400/40' },
+  { bg: 'bg-orange-400/20', text: 'text-orange-300', border: 'border-orange-400/40' },
+  { bg: 'bg-teal-400/20', text: 'text-teal-300', border: 'border-teal-400/40' },
+  { bg: 'bg-pink-400/20', text: 'text-pink-300', border: 'border-pink-400/40' },
+  { bg: 'bg-lime-400/20', text: 'text-lime-300', border: 'border-lime-400/40' },
+];
 
 function Spinner() {
   return (
@@ -2957,7 +2975,7 @@ function OnboardingFlow({ user, status, hasBeta, betaDays, onApplied, onDone }) 
 
 const SECTION_LINKS = [
   ['tab:home', 'Dashboard'], ['tab:directory', 'Directory'], ['tab:events', 'Events'], ['tab:skillswap', 'Skills Swap'],
-  ['tab:inquiries', 'Inquiries'], ['tab:shop', 'Shop'], ['tab:resources', 'Resources'], ['tab:benefits', 'Benefits'], ['tab:messages', 'Messages'],
+  ['tab:inquiries', 'Inquiries'], ['tab:jobs', 'Jobs'], ['tab:shop', 'Shop'], ['tab:resources', 'Resources'], ['tab:benefits', 'Benefits'], ['tab:messages', 'Messages'],
 ];
 
 function timeAgo(iso) {
@@ -3452,12 +3470,15 @@ function Dashboard({ user, profile, status, isApproved, isPaid, betaActive, beta
 
       <section>
         <div className="grid grid-cols-3 gap-3">
-          {tiles.map(([k, label, Icon]) => (
-            <button key={k} type="button" onClick={() => onGo(k)} className="bg-surface border border-ivory/[0.07] rounded-2xl min-h-[96px] p-3 flex flex-col items-center justify-center gap-2 text-center active:scale-[0.97] hover:border-gold/40 transition">
-              <span className="w-11 h-11 rounded-full bg-gold/10 text-gold flex items-center justify-center"><Icon size={20} /></span>
+          {tiles.map(([k, label, Icon], i) => {
+            const c = TILE_COLOURS[i % TILE_COLOURS.length];
+            return (
+            <button key={k} type="button" onClick={() => onGo(k)} className={`bg-surface border ${c.border} rounded-2xl min-h-[96px] p-3 flex flex-col items-center justify-center gap-2 text-center active:scale-[0.97] transition`}>
+              <span className={`w-11 h-11 rounded-full ${c.bg} ${c.text} flex items-center justify-center`}><Icon size={20} /></span>
               <span className="text-xs font-medium text-ivory">{label}</span>
             </button>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -3805,6 +3826,7 @@ function AdminTab() {
     ['members', 'Review applications', 'Approve, decline, or give a 14 day beta trial.', ShieldCheck],
     ['holds', 'Held listings', 'Directory listings that looked unusual. Approve or reject.', Flag],
     ['announce', 'Send an announcement', 'Notify every member, with an optional dashboard banner.', Megaphone],
+    ['jobs', 'Job adverts', 'Review adverts waiting for approval, paid and free.', Briefcase],
     ['ads', 'Dashboard ads', 'Add up to 4 rotating ads that link to a site or a page.', Tag],
   ];
   return (
@@ -3820,6 +3842,7 @@ function AdminTab() {
       {panel === 'members' && <AdminMembersModal onClose={() => setPanel(null)} />}
       {panel === 'holds' && <AdminHoldsModal onClose={() => setPanel(null)} />}
       {panel === 'announce' && <AdminAnnounceModal onClose={() => setPanel(null)} />}
+      {panel === 'jobs' && <AdminJobsModal onClose={() => setPanel(null)} />}
       {panel === 'ads' && <AdminAdsModal onClose={() => setPanel(null)} />}
     </div>
   );
@@ -3835,7 +3858,7 @@ function Drawer({ open, onClose, tab, onGo, user, profile, unread, isAdmin, onAc
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   const items = [
-    ['home', 'Dashboard', Home], ['directory', 'Directory', Building2], ['events', 'Events', Calendar], ['skillswap', 'Skills Swap', Users], ['inquiries', 'Inquiries', HelpCircle],
+    ['home', 'Dashboard', Home], ['directory', 'Directory', Building2], ['events', 'Events', Calendar], ['skillswap', 'Skills Swap', Users], ['inquiries', 'Inquiries', HelpCircle], ['jobs', 'Jobs', Briefcase],
     ['shop', 'Shop', ShoppingBag], ['resources', 'Resources', FileText], ['benefits', 'Benefits', Gift],
     ['messages', 'Messages', Inbox], ['notifications', 'Notifications', Bell],
   ];
@@ -4194,12 +4217,236 @@ function InquiriesTab({ user, onRequireAuth, isApproved, status, onApply }) {
   );
 }
 
+/* ---------- Jobs ---------- */
+
+const JOB_FEE_SMALL = 49;
+const JOB_FEE_LARGE = 149;
+const JOB_FREE_LIMIT = 2;
+const JOB_CATEGORIES = ['Admin & Office', 'Sales & Marketing', 'Finance & Accounting', 'Hospitality & Tourism', 'Technology', 'Trades & Construction', 'Education & Training', 'Health & Care', 'Creative & Media', 'Logistics & Retail', 'Management', 'Other'];
+const JOB_TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary'];
+const JOB_STATUS_LABEL = { pending_payment: 'Awaiting payment', pending_review: 'In review', approved: 'Live', rejected: 'Not approved', closed: 'Closed' };
+
+function safeApplyHref(u) {
+  return typeof u === 'string' && (u.startsWith('https://') || u.startsWith('mailto:')) ? u : null;
+}
+
+function AdvertiseJobModal({ isPaid, isApproved, onClose, onDone }) {
+  const [f, setF] = useState({ title: '', company: '', location: '', category: '', employment_type: '', salary: '', description: '', apply: '', size: 'small', own: false, agree: false });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [freeDone, setFreeDone] = useState(false);
+  const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
+  const large = f.size === 'large';
+  const free = !large && f.own && isPaid && isApproved;
+  const fee = large ? JOB_FEE_LARGE : JOB_FEE_SMALL;
+
+  async function submit(e) {
+    e.preventDefault();
+    setErr('');
+    if (!f.category || !f.employment_type) return setErr('Please choose a category and the type of job.');
+    if (!f.agree) return setErr('Please tick the box to confirm the details are true and you are allowed to advertise this job.');
+    setBusy(true);
+    const { data, error } = await supabase.rpc('post_job', {
+      p_title: f.title, p_company: f.company, p_location: f.location, p_category: f.category, p_description: f.description,
+      p_employment_type: f.employment_type, p_salary: f.salary, p_apply: f.apply, p_employer_size: f.size, p_own_business: f.own,
+    });
+    if (error) { setBusy(false); return setErr(error.message || 'Could not save your advert.'); }
+    if (!data?.needs_payment) { setBusy(false); setFreeDone(true); onDone && onDone(); return; }
+    const res = await supabase.functions.invoke('create-job-checkout', { body: { job_id: data.job_id } });
+    if (res.error || !res.data?.url) { setBusy(false); onDone && onDone(); return setErr('Your advert is saved, but payment could not start. Open "My adverts" below and tap Pay now.'); }
+    window.location.href = res.data.url;
+  }
+
+  if (freeDone) {
+    return (
+      <FormModal title="Advert received" onClose={onClose}>
+        <p className="text-sm text-ivory/85 mb-4">Thank you. We check every advert before it goes live, usually within one working day. You can follow its status under "My adverts".</p>
+        <GoldButton onClick={onClose}>Done</GoldButton>
+      </FormModal>
+    );
+  }
+
+  return (
+    <FormModal title="Advertise a job" onClose={onClose}>
+      <form onSubmit={submit}>
+        <FField label="Job title" required><input className={inputCls} required minLength={5} maxLength={120} value={f.title} onChange={(e) => set('title', e.target.value)} /></FField>
+        <FField label="Company" required><input className={inputCls} required minLength={2} maxLength={120} value={f.company} onChange={(e) => set('company', e.target.value)} /></FField>
+        <FField label="Location"><input className={inputCls} maxLength={120} value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="e.g. Kingston, or Remote" /></FField>
+        <div className="grid grid-cols-2 gap-3">
+          <FField label="Category" required><select className={inputCls} value={f.category} onChange={(e) => set('category', e.target.value)}><option value="">Choose…</option>{JOB_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></FField>
+          <FField label="Type" required><select className={inputCls} value={f.employment_type} onChange={(e) => set('employment_type', e.target.value)}><option value="">Choose…</option>{JOB_TYPES.map((c) => <option key={c}>{c}</option>)}</select></FField>
+        </div>
+        <FField label="Pay (optional)"><input className={inputCls} maxLength={60} value={f.salary} onChange={(e) => set('salary', e.target.value)} placeholder="e.g. J$90,000 a month" /></FField>
+        <FField label="About the job" required><textarea rows={5} className={inputCls} required minLength={30} maxLength={4000} value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="What the person will do, what you need, and how to apply. No phone numbers or emails here." /></FField>
+        <FField label="How to apply (email address or https:// link)" required><input className={inputCls} required maxLength={500} value={f.apply} onChange={(e) => set('apply', e.target.value)} placeholder="jobs@yourcompany.com or https://..." /></FField>
+
+        <div className="mb-3 p-3 rounded-2xl bg-navy/50 border border-ivory/10">
+          <p className="text-xs font-medium text-ivory/70 mb-2">Which of these describes the employer?</p>
+          <label className="flex gap-3 items-start text-sm text-ivory/85 mb-2 min-h-[44px]"><input type="radio" name="size" checked={!large} onChange={() => set('size', 'small')} className="mt-1" /><span><b>Small or independent business.</b> Fewer than 50 employees, and not a branch, subsidiary or franchise of a bigger group.</span></label>
+          <label className="flex gap-3 items-start text-sm text-ivory/85 min-h-[44px]"><input type="radio" name="size" checked={large} onChange={() => set('size', 'large')} className="mt-1" /><span><b>Large business.</b> 50 or more employees, part of a larger group or multinational, a government or statutory body, a bank, insurer or listed company, or a recruitment agency advertising for a client.</span></label>
+        </div>
+
+        {!large && isPaid && isApproved && (
+          <label className="flex gap-3 items-start text-sm text-ivory/85 mb-3 min-h-[44px]"><input type="checkbox" checked={f.own} onChange={(e) => set('own', e.target.checked)} className="mt-1" /><span>I own or run this business myself. (Members can advertise up to {JOB_FREE_LIMIT} jobs at a time for free for their own small business.)</span></label>
+        )}
+
+        <div className="mb-3 p-3 rounded-2xl bg-gold/10 border border-gold/30 text-sm text-ivory">
+          {free ? <>Free for you as a member. We review it first.</> : <>Fee: <b>US${fee}</b> for 30 days, paid by card through Stripe. We review every advert, and if we cannot approve it you are refunded.{!large && !isPaid && ' Members advertise their own small business for free.'}</>}
+        </div>
+
+        <label className="flex gap-3 items-start text-xs text-ivory/70 mb-4 min-h-[44px]"><input type="checkbox" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} className="mt-1" /><span>I confirm this is a real job, the details are accurate, it does not discriminate unlawfully, and I choose the right employer type above. Adverts that break this are removed without refund.</span></label>
+
+        {err && <p className="text-sm text-rose mb-3" role="alert">{err}</p>}
+        <GoldButton type="submit" disabled={busy}>{busy ? 'Please wait…' : free ? 'Submit for review' : `Continue to payment (US$${fee})`}</GoldButton>
+      </form>
+    </FormModal>
+  );
+}
+
+function MyJobs({ onChanged, refreshKey }) {
+  const [rows, setRows] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc('my_jobs');
+    setRows(data || []);
+  }, []);
+  useEffect(() => { load(); }, [load, refreshKey]);
+  async function pay(id) {
+    setBusy(id); setErr('');
+    const res = await supabase.functions.invoke('create-job-checkout', { body: { job_id: id } });
+    if (res.error || !res.data?.url) { setBusy(''); return setErr('Could not start payment. Please try again.'); }
+    window.location.href = res.data.url;
+  }
+  async function close(id) {
+    if (!window.confirm('Close this advert? It will be removed from the board.')) return;
+    await supabase.rpc('close_job', { p_job_id: id });
+    await load();
+    onChanged && onChanged();
+  }
+  if (!rows || rows.length === 0) return null;
+  return (
+    <div className="mb-6">
+      <h3 className="text-xs uppercase tracking-wide text-ivory/50 mb-2">My adverts</h3>
+      {err && <p className="text-sm text-rose mb-2">{err}</p>}
+      <div className="space-y-2">
+        {rows.map((j) => (
+          <Card key={j.id} className="p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ivory truncate">{j.title}</p>
+                <p className="text-xs text-ivory/55">{JOB_STATUS_LABEL[j.review_status] || j.review_status}{j.review_status === 'approved' && j.expires_at ? ` until ${new Date(j.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}{j.review_status === 'approved' ? ` · ${j.click_count} ${j.click_count === 1 ? 'view of Apply' : 'views of Apply'}` : ''}</p>
+                {j.review_status === 'rejected' && <p className="text-xs text-ivory/70 mt-1">{j.review_note || 'This advert was not approved.'}{j.pay_kind === 'paid' ? ' Your payment will be refunded.' : ''}</p>}
+              </div>
+              <div className="flex gap-1 shrink-0">
+                {j.review_status === 'pending_payment' && <button type="button" disabled={busy === j.id} onClick={() => pay(j.id)} className="min-h-[44px] px-3 text-xs font-semibold text-navy bg-gold rounded-full">Pay now</button>}
+                {['pending_payment', 'pending_review', 'approved'].includes(j.review_status) && <button type="button" onClick={() => close(j.id)} className="min-h-[44px] px-3 text-xs text-ivory/60 underline">Close</button>}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function JobsTab({ user, onRequireAuth, isPaid, isApproved }) {
+  const [jobs, setJobs] = useState(null);
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('');
+  const [open, setOpen] = useState(null);
+  const [showNew, setShowNew] = useState(false);
+  const [tick, setTick] = useState(0);
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('jobs').select('id,title,company,location,category,description,external_url,click_count,created_at,employment_type,salary_text,expires_at').order('created_at', { ascending: false }).limit(100);
+    setJobs(data || []);
+  }, []);
+  useEffect(() => { load(); }, [load, tick]);
+
+  const shown = (jobs || []).filter((j) => (!cat || j.category === cat) && (!q.trim() || `${j.title} ${j.company} ${j.location || ''}`.toLowerCase().includes(q.trim().toLowerCase())));
+
+  async function apply(j) {
+    const href = safeApplyHref(j.external_url);
+    if (!href) return;
+    try { if (user) await supabase.rpc('increment_job_click', { job_id: j.id }); } catch (e) { /* not important */ }
+    window.open(href, '_blank', 'noopener,noreferrer');
+  }
+
+  return (
+    <div>
+      <p className="text-sm text-ivory/70 mb-4">Jobs from businesses across Jamaica. Every advert is checked before it goes live.</p>
+      <div className="mb-4"><GoldButton onClick={() => (user ? setShowNew(true) : onRequireAuth('signup'))}><Plus size={14} className="inline mr-1" /> Advertise a job</GoldButton></div>
+      {user && <MyJobs refreshKey={tick} onChanged={() => setTick((t) => t + 1)} />}
+      <div className="flex flex-col sm:flex-row gap-2 mb-3">
+        <div className="relative flex-grow"><Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ivory/40" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search jobs" className={inputCls + ' pl-10'} aria-label="Search jobs" /></div>
+        <select value={cat} onChange={(e) => setCat(e.target.value)} className={inputCls + ' sm:w-56'} aria-label="Category"><option value="">All categories</option>{JOB_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+      </div>
+      {jobs === null ? <div className="py-10 flex justify-center"><Spinner /></div> : shown.length === 0 ? (
+        <EmptyState icon={Briefcase} title="No jobs yet" body="No adverts match right now. Check back soon, or advertise your own." />
+      ) : (
+        <div className="space-y-3">
+          {shown.map((j) => (
+            <Card key={j.id} className="p-4">
+              <p className="font-display text-base text-ivory">{j.title}</p>
+              <p className="text-xs text-ivory/60 mb-2">{j.company}{j.location ? ` · ${j.location}` : ''}{j.employment_type ? ` · ${j.employment_type}` : ''}{j.salary_text ? ` · ${j.salary_text}` : ''}</p>
+              <p className={`text-sm text-ivory/80 whitespace-pre-line ${open === j.id ? '' : 'line-clamp-3'}`}>{j.description}</p>
+              <div className="flex items-center justify-between mt-2">
+                <button type="button" onClick={() => setOpen(open === j.id ? null : j.id)} className="min-h-[44px] text-xs text-mint underline">{open === j.id ? 'Show less' : 'Read more'}</button>
+                <span className="flex items-center gap-1">
+                  <button type="button" onClick={() => apply(j)} className="min-h-[44px] px-4 text-xs font-semibold text-navy bg-gold rounded-full inline-flex items-center gap-1">Apply <ExternalLink size={12} /></button>
+                </span>
+              </div>
+              <p className="text-[11px] text-ivory/40">{j.category} · posted {timeAgo(j.created_at)}</p>
+            </Card>
+          ))}
+        </div>
+      )}
+      {showNew && <AdvertiseJobModal isPaid={isPaid} isApproved={isApproved} onClose={() => setShowNew(false)} onDone={() => setTick((t) => t + 1)} />}
+    </div>
+  );
+}
+
+function AdminJobsModal({ onClose }) {
+  const [rows, setRows] = useState(null);
+  const [msg, setMsg] = useState('');
+  const load = useCallback(async () => { const { data } = await supabase.rpc('admin_pending_jobs'); setRows(data || []); }, []);
+  useEffect(() => { load(); }, [load]);
+  async function decide(j, approve) {
+    let note = null;
+    if (!approve) { note = window.prompt('Reason shown to the poster (optional):') ?? null; }
+    const { data, error } = await supabase.rpc('admin_review_job', { p_job_id: j.id, p_approve: approve, p_note: note });
+    if (error) return setMsg(error.message);
+    setMsg(!approve && data?.refund_needed ? 'Rejected. This advert was paid for: refund it in Stripe (Payments, find the payment, Refund).' : approve ? 'Approved. It is live for 30 days.' : 'Rejected.');
+    await load();
+  }
+  return (
+    <FormModal title="Job adverts to review" onClose={onClose}>
+      {msg && <p className="text-sm text-gold mb-3">{msg}</p>}
+      {rows === null ? <Spinner /> : rows.length === 0 ? <p className="text-sm text-ivory/70">Nothing waiting.</p> : rows.map((j) => (
+        <div key={j.id} className="mb-4 pb-4 border-b border-ivory/10">
+          <p className="text-sm font-semibold text-ivory">{j.title} <span className="text-ivory/50 font-normal">at {j.company}</span></p>
+          <p className="text-xs text-ivory/60 mb-1">{j.category} · {j.employment_type}{j.location ? ` · ${j.location}` : ''}{j.salary_text ? ` · ${j.salary_text}` : ''}</p>
+          <p className="text-xs text-gold mb-1">{j.pay_kind === 'free_member' ? 'FREE (member, own small business)' : `PAID US$${(j.fee_cents / 100).toFixed(0)}${j.paid ? ' (received)' : ''}`} · employer says: {j.employer_size === 'large' ? 'LARGE' : 'small'} · posted by {j.poster_name || 'unknown'}{j.poster_business ? ` (${j.poster_business})` : ''}</p>
+          <p className="text-sm text-ivory/80 whitespace-pre-line mb-1">{j.description}</p>
+          <p className="text-xs text-ivory/60 break-all mb-2">Apply: {j.external_url}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => decide(j, true)} className="min-h-[44px] px-4 text-xs font-semibold text-navy bg-gold rounded-full">Approve</button>
+            <button type="button" onClick={() => decide(j, false)} className="min-h-[44px] px-4 text-xs text-ivory/80 border border-ivory/20 rounded-full">Reject</button>
+          </div>
+        </div>
+      ))}
+    </FormModal>
+  );
+}
+
 const TABS = [
   { key: 'home', label: 'Dashboard', short: 'Home', icon: Home },
   { key: 'directory', label: 'Directory', short: 'Directory', icon: Building2, Comp: DirectoryTab },
   { key: 'events', label: 'Events', short: 'Events', icon: Calendar, Comp: EventsTab },
   { key: 'skillswap', label: 'Skills Swap', short: 'Skills', icon: Users, Comp: SkillswapTab },
   { key: 'inquiries', label: 'Inquiries', short: 'Inquiries', icon: HelpCircle, Comp: InquiriesTab },
+  { key: 'jobs', label: 'Jobs', short: 'Jobs', icon: Briefcase, Comp: JobsTab },
   { key: 'shop', label: 'Shop', short: 'Shop', icon: ShoppingBag, Comp: ShopTab },
   { key: 'resources', label: 'Resources', short: 'Resources', icon: FileText, Comp: ResourcesTab },
   { key: 'benefits', label: 'Benefits', short: 'Benefits', icon: Gift, Comp: BenefitsTab },
@@ -4208,7 +4455,7 @@ const TABS = [
   { key: 'admin', label: 'Admin', short: 'Admin', icon: ShieldCheck },
 ];
 const TAB_KEYS = TABS.map((t) => t.key);
-const DESKTOP_NAV = ['home', 'directory', 'events', 'skillswap', 'inquiries', 'shop', 'resources', 'benefits', 'messages'];
+const DESKTOP_NAV = ['home', 'directory', 'events', 'skillswap', 'inquiries', 'jobs', 'shop', 'resources', 'benefits', 'messages'];
 const BOTTOM_NAV = ['home', 'events', 'shop', 'resources', 'messages'];
 
 export default function App() {
@@ -4220,6 +4467,7 @@ export default function App() {
   const [membershipNotice, setMembershipNotice] = useState(null); // 'success' | 'cancelled' | null
   const [orderNotice, setOrderNotice] = useState(null); // 'success' | 'cancelled' | null
   const [ticketNotice, setTicketNotice] = useState(null);
+  const [jobNotice, setJobNotice] = useState(null);
   const [connectReturn, setConnectReturn] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
   const [rootLegal, setRootLegal] = useState(null);
@@ -4303,6 +4551,12 @@ export default function App() {
       goTab('events');
       params.delete('ticket');
     }
+    const jobResult = params.get('job');
+    if (jobResult === 'success' || jobResult === 'cancelled') {
+      setJobNotice(jobResult);
+      goTab('jobs');
+      params.delete('job');
+    }
     const connectResult = params.get('connect');
     if (connectResult === 'return' || connectResult === 'refresh') {
       setConnectReturn(true);
@@ -4311,7 +4565,7 @@ export default function App() {
     }
     const openParam = params.get('open');
     if (openParam) { params.delete('open'); pendingLink.current = openParam; }
-    if (result || orderResult || ticketResult || connectResult || openParam) {
+    if (result || orderResult || ticketResult || jobResult || connectResult || openParam) {
       const rest = params.toString();
       window.history.replaceState({}, '', window.location.pathname + (rest ? `?${rest}` : ''));
     }
@@ -4597,6 +4851,14 @@ export default function App() {
         </div>
       )}
 
+      {jobNotice && (
+        <div className={jobNotice === 'success' ? 'bg-gold/20 border-b border-gold/40' : 'bg-wine border-b border-wine'}>
+          <div className={`max-w-5xl mx-auto px-4 py-2 text-center text-xs font-medium flex items-center justify-center gap-2 ${jobNotice === 'success' ? 'text-gold' : 'text-ivory'}`}>
+            {jobNotice === 'success' ? 'Thank you! Payment received. We will check your advert and make it live, usually within one working day.' : 'Checkout was cancelled. No payment was taken. Your advert is saved under My adverts.'}
+            <button onClick={() => setJobNotice(null)} aria-label="Dismiss" className="w-11 h-11 flex items-center justify-center"><X size={13} /></button>
+          </div>
+        </div>
+      )}
       {orderNotice && (
         <div className={orderNotice === 'success' ? 'bg-gold/20 border-b border-gold/40' : 'bg-wine border-b border-wine'}>
           <div className={`max-w-5xl mx-auto px-4 py-2 text-center text-xs font-medium flex items-center justify-center gap-2 ${orderNotice === 'success' ? 'text-gold' : 'text-ivory'}`}>
